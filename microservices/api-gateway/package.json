@@ -1,0 +1,5 @@
+{
+  "name": "@ecommerce/api-gateway",
+  "version": "2.0.0",
+  "description": "NGINX-based API gateway"
+}

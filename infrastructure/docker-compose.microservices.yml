@@ -1,0 +1,116 @@
+version: "3.8"
+
+services:
+  auth-service:
+    build:
+      context: ../
+      dockerfile: microservices/auth-service/Dockerfile
+    container_name: ecommerce_auth
+    environment:
+      PORT: 3000
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ecommerce
+      PGUSER: ecommerce
+      PGPASSWORD: ecommerce_pass
+      JWT_SECRET: ${JWT_SECRET:-supersecretjwtkey}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    networks:
+      - ecommerce
+    restart: unless-stopped
+
+  product-service:
+    build:
+      context: ../
+      dockerfile: microservices/product-service/Dockerfile
+    container_name: ecommerce_product
+    environment:
+      PORT: 3001
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ecommerce
+      PGUSER: ecommerce
+      PGPASSWORD: ecommerce_pass
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-supersecretjwtkey}
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    networks:
+      - ecommerce
+    restart: unless-stopped
+
+  cart-service:
+    build:
+      context: ../
+      dockerfile: microservices/cart-service/Dockerfile
+    container_name: ecommerce_cart
+    environment:
+      PORT: 3004
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ORDER_SERVICE_URL: http://order-service:3002
+    ports:
+      - "3004:3004"
+    depends_on:
+      - redis
+    networks:
+      - ecommerce
+    restart: unless-stopped
+
+  order-service:
+    build:
+      context: ../
+      dockerfile: microservices/order-service/Dockerfile
+    container_name: ecommerce_order
+    environment:
+      PORT: 3002
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ecommerce
+      PGUSER: ecommerce
+      PGPASSWORD: ecommerce_pass
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+    ports:
+      - "3002:3002"
+    depends_on:
+      - postgres
+      - rabbitmq
+    networks:
+      - ecommerce
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ../microservices/api-gateway
+    container_name: ecommerce_gateway
+    ports:
+      - "3003:3003"
+    depends_on:
+      - auth-service
+      - product-service
+      - cart-service
+      - order-service
+    networks:
+      - ecommerce
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: ecommerce_node_exporter
+    ports:
+      - "9100:9100"
+    networks:
+      - ecommerce
+
+networks:
+  ecommerce:
+    external: false

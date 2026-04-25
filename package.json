@@ -1,0 +1,27 @@
+{
+  "name": "ecommerce-platform",
+  "version": "2.0.0",
+  "description": "Monolith vs Microservices experiment platform",
+  "scripts": {
+    "test:microservices": "cross-env BASE_URL=http://localhost:3003 jest --config tests/jest.config.js --forceExit",
+    "test:monolith": "cross-env BASE_URL=http://localhost:4000 jest --config tests/jest.config.js --forceExit",
+    "test": "npm run test:microservices",
+    "seed": "node seed/seed.js",
+    "report": "node observability/compare-metrics.js",
+    "k6:baseline": "bash k6/run-all.sh both",
+    "infra:up": "docker compose -f infrastructure/docker-compose.shared.yml up -d",
+    "infra:down": "docker compose -f infrastructure/docker-compose.shared.yml down",
+    "micro:up": "docker compose -f infrastructure/docker-compose.shared.yml -f infrastructure/docker-compose.microservices.yml up -d --build",
+    "mono:up": "docker compose -f infrastructure/docker-compose.shared.yml -f infrastructure/docker-compose.monolith.yml up -d --build"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "jest": "^29.7.0",
+    "supertest": "^6.3.4"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "ioredis": "^5.3.2",
+    "pg": "^8.11.3"
+  }
+}
